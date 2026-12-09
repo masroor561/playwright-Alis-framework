@@ -1,0 +1,7 @@
+import { test, expect } from '@playwright/test';
+
+test('home page loads with products @smoke', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle(/Practice Software Testing/i);
+  await expect(page.getByTestId('product-name').first()).toBeVisible();
+  });
