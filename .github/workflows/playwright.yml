@@ -25,11 +25,7 @@ jobs:
       - name: Start Toolshop
         working-directory: practice-repo
         run: docker compose up -d
-
-      - name: Install API dependencies
-        working-directory: practice-repo
-        run: docker compose run --rm composer || docker compose exec -T laravel-api composer install
-
+     
       - name: Create and seed the database
         working-directory: practice-repo
         run: |
