@@ -5,14 +5,52 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
+      # 1. Your test project
       - uses: actions/checkout@v4
 
+      # 2. The Toolshop application, in its own folder
+      - uses: actions/checkout@v4
+        with:
+          repository: testsmith-io/practice-software-testing
+          path: practice-repo
+
+      # 3. Start the application
+      - name: Start Toolshop
+        working-directory: practice-repo
+        run: docker compose up -d
+
+      - name: Install API dependencies
+        working-directory: practice-repo
+        run: docker compose run --rm composer || docker compose exec -T laravel-api composer install
+
+      - name: Create and seed the database
+        working-directory: practice-repo
+        run: |
+          for i in $(seq 1 20); do
+            docker compose exec -T laravel-api php artisan migrate:fresh --seed && exit 0
+            echo "Database not ready yet (attempt $i), waiting..."
+            sleep 10
+          done
+          exit 1
+
+      - name: Wait for the app and the API
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4200 > /dev/null \
+              && curl -sf http://localhost:8091/products > /dev/null && exit 0
+            echo "Waiting for the app (attempt $i)..."
+            sleep 5
+          done
+          exit 1
+
+      # 4. Your tests
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -24,14 +62,20 @@ jobs:
 
       - run: npx playwright test --project=chromium
         env:
-          BASE_URL: https://practicesoftwaretesting.com
-          API_URL: https://api.practicesoftwaretesting.com
-          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
-          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          BASE_URL: http://localhost:4200
+          API_URL: http://localhost:8091
+          TEST_USER_EMAIL: customer@practicesoftwaretesting.com
+          TEST_USER_PASSWORD: welcome01
 
+      # 5. Evidence
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+      - name: Show application logs on failure
+        if: failure()
+        working-directory: practice-repo
+        run: docker compose logs --tail=100
