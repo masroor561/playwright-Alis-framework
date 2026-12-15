@@ -25,6 +25,10 @@ jobs:
       - name: Start Toolshop
         working-directory: practice-repo
         run: docker compose up -d
+      - name: Install API dependencies (only if missing)
+        working-directory: practice-repo
+        run: docker compose exec -T laravel-api sh -c "[ -f /var/www/vendor/autoload.php ] || (cd /var/www && composer install)"
+
      
       - name: Create and seed the database
         working-directory: practice-repo
@@ -78,3 +82,13 @@ jobs:
         run: |
           docker compose ps
           docker compose logs --tail=60 angular-ui laravel-api web
+
+      - name: Show API error
+        if: failure()
+        working-directory: practice-repo
+        run: |
+          echo "--- Response body ---"
+          curl -s http://localhost:8091/products | head -c 1500 || true
+          echo
+          echo "--- Laravel log ---"
+          docker compose exec -T laravel-api sh -c "tail -n 40 /var/www/storage/logs/laravel.log" || true
