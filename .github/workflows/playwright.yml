@@ -39,9 +39,10 @@ jobs:
       - name: Wait for the app and the API
         run: |
           for i in $(seq 1 60); do
-            curl -sf http://localhost:4200 > /dev/null \
-              && curl -sf http://localhost:8091/products > /dev/null && exit 0
-            echo "Waiting for the app (attempt $i)..."
+            ui=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4200 || true)
+            api=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8091/products || true)
+            echo "Attempt $i: UI=$ui API=$api"
+            if [ "$ui" = "200" ] && [ "$api" = "200" ]; then exit 0; fi
             sleep 5
           done
           exit 1
@@ -74,4 +75,6 @@ jobs:
       - name: Show application logs on failure
         if: failure()
         working-directory: practice-repo
-        run: docker compose logs --tail=100
+        run: |
+          docker compose ps
+          docker compose logs --tail=60 angular-ui laravel-api web
