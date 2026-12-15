@@ -27,7 +27,8 @@ jobs:
         run: docker compose up -d
       - name: Install API dependencies 
         working-directory: practice-repo
-        run: docker compose run --rm composer || docker compose exec -T -u root laravel-api composer install
+        run: |
+          docker compose exec -T -u root laravel-api sh -c "rm -rf /var/www/vendor/* && cd /var/www && composer install --no-plugins --no-interaction --prefer-dist"
       
       - name: Make Laravel folders writable
         working-directory: practice-repo
