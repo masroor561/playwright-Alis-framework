@@ -7,6 +7,8 @@ export class CatalogPage extends BasePage {
   readonly sortOptions: Locator;
   readonly productNames: Locator;
   readonly productPrices: Locator;
+  readonly searchBox: Locator;      
+  readonly searchButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -14,6 +16,8 @@ export class CatalogPage extends BasePage {
     this.sortOptions = this.sort.locator('option');
     this.productNames = page.getByTestId('product-name');
     this.productPrices = page.getByTestId('product-price');
+    this.searchBox = page.getByTestId('search-query');
+    this.searchButton = page.getByTestId('search-submit');
   }
 
   override async waitUntilLoaded(): Promise<void> {
@@ -43,4 +47,9 @@ export class CatalogPage extends BasePage {
   async getNames(): Promise<string[]> {
     return this.productNames.allInnerTexts();
   }
+
+  async search(term: string): Promise<void> {        
+    await this.searchBox.fill(term);
+    await this.searchButton.click();
+}
 }
