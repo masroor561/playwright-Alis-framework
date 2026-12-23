@@ -80,6 +80,7 @@ Open the HTML report with `npx playwright show-report`. Each run also writes `re
 - **Custom reporter.** `src/reporters/summary-reporter.ts` prints a one-line result, writes `reports/summary.json`, and adds a summary table (slowest tests, flaky count) to each GitHub Actions run.
 - **CI runs its own copy of the app.** The public demo site blocks requests from cloud runners, so the workflow starts Toolshop in Docker and tests against `localhost`.
 - **Multi-tab handling.** `src/utils/tabs.ts` provides helpers to open tabs, pick the Nth tab, find a tab by URL, and capture tabs opened by the page. In Playwright, each tab is its own `Page`, so "switching" means using a different reference.
+- **Scrolling.** Playwright scrolls to elements automatically before actions. Explicit scroll helpers and `toBeInViewport()` cover viewport assertions and scroll-position checks.
 
 ## Documentation
 
